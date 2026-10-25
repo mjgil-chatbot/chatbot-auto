@@ -228,30 +228,10 @@ pub(super) fn merge_imported_targets(
             target.name == imported_target.name && target.provider == imported_target.provider
         }) {
             let changed = import_managed_fields_changed(existing_target, &imported_target);
-            let enabled = existing_target.enabled;
-            let cooldown_seconds = existing_target.cooldown_seconds;
-            let notes = existing_target.notes.clone();
-            let build_docs_before_continue = existing_target.build_docs_before_continue;
-            let build_docs_completed = existing_target.build_docs_completed;
-            let auto_increment_iterations = existing_target.auto_increment_iterations;
-            let current_iteration = existing_target.current_iteration;
-            let max_iterations = existing_target.max_iterations;
-            let repo_path = existing_target.repo_path.clone();
-            let design_document = existing_target.design_document.clone();
-            let task_document = existing_target.task_document.clone();
-
-            *existing_target = imported_target;
-            existing_target.enabled = enabled;
-            existing_target.cooldown_seconds = cooldown_seconds;
-            existing_target.notes = notes;
-            existing_target.build_docs_before_continue = build_docs_before_continue;
-            existing_target.build_docs_completed = build_docs_completed;
-            existing_target.auto_increment_iterations = auto_increment_iterations;
-            existing_target.current_iteration = current_iteration;
-            existing_target.max_iterations = max_iterations;
-            existing_target.repo_path = repo_path;
-            existing_target.design_document = design_document;
-            existing_target.task_document = task_document;
+            // Only these two fields belong to the watcher. Keep every local setting,
+            // including verification progress and the git-error policy.
+            existing_target.data_dir = imported_target.data_dir;
+            existing_target.continue_text = imported_target.continue_text;
             if changed {
                 summary.updated += 1;
             } else {
@@ -472,7 +452,7 @@ pub(super) fn preview_entry_identity_text(entry: &ImportPreviewEntry) -> String 
     format!("{} / {}", entry.provider, entry.name)
 }
 
-fn preview_entry_stable_id(entry: &ImportPreviewEntry) -> String {
+pub(super) fn preview_entry_stable_id(entry: &ImportPreviewEntry) -> String {
     format!("{}::{}", entry.provider, entry.name)
 }
 

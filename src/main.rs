@@ -24,3 +24,6 @@ fn main() -> Result<()> {
     )
     .map_err(|error| anyhow::anyhow!("failed to start native app: {error}"))
 }
+
+#[cfg(test)]
+mod test_support;

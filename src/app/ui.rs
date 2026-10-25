@@ -674,8 +674,8 @@ impl ChatbotAutoApp {
     }
 }
 
-impl eframe::App for ChatbotAutoApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+impl ChatbotAutoApp {
+    fn render_frame(&mut self, ctx: &egui::Context) {
         self.drain_engine_events();
         self.maybe_run_poll();
         self.refresh_ctl_health();
@@ -688,3 +688,13 @@ impl eframe::App for ChatbotAutoApp {
         ctx.request_repaint_after(Duration::from_millis(250));
     }
 }
+
+impl eframe::App for ChatbotAutoApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.render_frame(ctx);
+    }
+}
+
+#[cfg(test)]
+#[path = "ui_tests.rs"]
+mod tests;

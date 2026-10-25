@@ -1,11 +1,9 @@
-use std::sync::Arc;
-
 use super::*;
 use crate::config::AppPaths;
-
+use std::sync::Arc;
 fn temp_app_paths() -> AppPaths {
     let root = std::env::temp_dir().join(format!(
-        "chatbot-auto-import-preview-tests-{}-{}",
+        "chatbot-auto-app-tests-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -228,7 +226,7 @@ fn empty_import_preview_message_distinguishes_search_from_filter_empty_states() 
 
 #[test]
 fn last_legacy_import_result_lines_include_summary_and_detail() {
-    let lines = last_legacy_import_result_lines(Some(&crate::config::LegacyImportResult {
+    let lines = last_legacy_import_result_lines(Some(&LegacyImportResult {
         recorded_at: "2026-05-05 09:00:00".to_owned(),
         source_path: "/tmp/watcher.sh".to_owned(),
         outcome: "applied".to_owned(),
@@ -256,7 +254,7 @@ fn last_legacy_import_result_lines_show_empty_state_without_result() {
 fn legacy_import_history_lines_show_recent_outcomes() {
     let lines = legacy_import_history_lines(
         &[
-            crate::config::LegacyImportResult {
+            LegacyImportResult {
                 recorded_at: "2026-05-05 09:05:00".to_owned(),
                 source_path: "/tmp/a.sh".to_owned(),
                 outcome: "applied".to_owned(),
@@ -266,7 +264,7 @@ fn legacy_import_history_lines_show_recent_outcomes() {
                 unchanged: 0,
                 detail: "import applied".to_owned(),
             },
-            crate::config::LegacyImportResult {
+            LegacyImportResult {
                 recorded_at: "2026-05-05 09:00:00".to_owned(),
                 source_path: "/tmp/b.sh".to_owned(),
                 outcome: "previewed".to_owned(),
@@ -288,35 +286,35 @@ fn legacy_import_history_lines_show_recent_outcomes() {
 #[test]
 fn legacy_import_history_lines_respect_requested_limit() {
     let history = vec![
-        crate::config::LegacyImportResult {
+        LegacyImportResult {
             recorded_at: "2026-05-05 09:10:00".to_owned(),
             source_path: "/tmp/a.sh".to_owned(),
             outcome: "applied".to_owned(),
-            processed: 2,
+            processed: 1,
             added: 1,
-            updated: 1,
+            updated: 0,
             unchanged: 0,
-            detail: "import applied".to_owned(),
+            detail: "a".to_owned(),
         },
-        crate::config::LegacyImportResult {
-            recorded_at: "2026-05-05 09:05:00".to_owned(),
+        LegacyImportResult {
+            recorded_at: "2026-05-05 09:09:00".to_owned(),
             source_path: "/tmp/b.sh".to_owned(),
             outcome: "previewed".to_owned(),
-            processed: 3,
-            added: 1,
+            processed: 1,
+            added: 0,
             updated: 1,
-            unchanged: 1,
-            detail: "import preview prepared".to_owned(),
+            unchanged: 0,
+            detail: "b".to_owned(),
         },
-        crate::config::LegacyImportResult {
-            recorded_at: "2026-05-05 09:00:00".to_owned(),
+        LegacyImportResult {
+            recorded_at: "2026-05-05 09:08:00".to_owned(),
             source_path: "/tmp/c.sh".to_owned(),
-            outcome: "dismissed".to_owned(),
-            processed: 3,
-            added: 1,
-            updated: 1,
-            unchanged: 1,
-            detail: "import preview dismissed".to_owned(),
+            outcome: "failed".to_owned(),
+            processed: 0,
+            added: 0,
+            updated: 0,
+            unchanged: 0,
+            detail: "c".to_owned(),
         },
     ];
 
@@ -328,7 +326,32 @@ fn legacy_import_history_lines_respect_requested_limit() {
 }
 
 #[test]
-fn preview_entry_identity_and_stable_id_helpers_format_expected_text() {
+fn find_target_index_by_identity_returns_matching_target() {
+    let targets = vec![
+        TargetConfig {
+            name: "ziglua".to_owned(),
+            provider: "minimax".to_owned(),
+            ..TargetConfig::default()
+        },
+        TargetConfig {
+            name: "chatbot-auto".to_owned(),
+            provider: "codex".to_owned(),
+            ..TargetConfig::default()
+        },
+    ];
+
+    assert_eq!(
+        find_target_index_by_identity(&targets, "codex", "chatbot-auto"),
+        Some(1)
+    );
+    assert_eq!(
+        find_target_index_by_identity(&targets, "codex", "missing"),
+        None
+    );
+}
+
+#[test]
+fn preview_entry_identity_text_formats_provider_and_name() {
     let entry = ImportPreviewEntry {
         name: "chatbot-auto".to_owned(),
         provider: "codex".to_owned(),
@@ -336,18 +359,49 @@ fn preview_entry_identity_and_stable_id_helpers_format_expected_text() {
     };
 
     assert_eq!(preview_entry_identity_text(&entry), "codex / chatbot-auto");
+}
+
+#[test]
+fn preview_entry_stable_id_uses_provider_and_name() {
+    let entry = ImportPreviewEntry {
+        name: "chatbot-auto".to_owned(),
+        provider: "codex".to_owned(),
+        kind: ImportPreviewKind::Add,
+    };
+
+    assert_eq!(preview_entry_stable_id(&entry), "codex::chatbot-auto");
+}
+
+#[test]
+fn preview_entry_stable_id_label_formats_display_text() {
+    let entry = ImportPreviewEntry {
+        name: "chatbot-auto".to_owned(),
+        provider: "codex".to_owned(),
+        kind: ImportPreviewKind::Add,
+    };
+
     assert_eq!(
         preview_entry_stable_id_label(&entry),
         "id=codex::chatbot-auto"
     );
+}
+
+#[test]
+fn preview_entry_summary_text_includes_kind_identity_and_detail() {
+    let entry = ImportPreviewEntry {
+        name: "chatbot-auto".to_owned(),
+        provider: "codex".to_owned(),
+        kind: ImportPreviewKind::Update,
+    };
+
     assert_eq!(
         preview_entry_summary_text(&entry),
-        "[Add] codex / chatbot-auto - new target"
+        "[Update] codex / chatbot-auto - managed fields changed"
     );
 }
 
 #[test]
-fn visible_preview_summary_text_joins_multiple_entries() {
+fn visible_preview_summary_text_joins_visible_rows() {
     let first = ImportPreviewEntry {
         name: "chatbot-auto".to_owned(),
         provider: "codex".to_owned(),
@@ -358,9 +412,10 @@ fn visible_preview_summary_text_joins_multiple_entries() {
         provider: "minimax".to_owned(),
         kind: ImportPreviewKind::Update,
     };
+    let summaries = visible_preview_summary_text(&[&first, &second]);
 
     assert_eq!(
-        visible_preview_summary_text(&[&first, &second]),
+        summaries,
         "[Add] codex / chatbot-auto - new target\n[Update] minimax / ziglua - managed fields changed"
     );
 }
@@ -494,7 +549,7 @@ fn record_legacy_import_result_keeps_latest_first_and_caps_history() {
     for index in 0..(LEGACY_IMPORT_HISTORY_LIMIT + 2) {
         record_legacy_import_result(
             &mut config,
-            crate::config::LegacyImportResult {
+            LegacyImportResult {
                 recorded_at: format!("2026-05-05 09:{index:02}:00"),
                 source_path: format!("/tmp/{index}.sh"),
                 outcome: "previewed".to_owned(),
@@ -528,7 +583,7 @@ fn record_legacy_import_result_keeps_latest_first_and_caps_history() {
 #[test]
 fn clear_legacy_import_status_resets_latest_and_history() {
     let mut config = AppConfig {
-        last_legacy_import_result: Some(crate::config::LegacyImportResult {
+        last_legacy_import_result: Some(LegacyImportResult {
             recorded_at: "2026-05-05 09:10:00".to_owned(),
             source_path: "/tmp/a.sh".to_owned(),
             outcome: "applied".to_owned(),
@@ -538,7 +593,7 @@ fn clear_legacy_import_status_resets_latest_and_history() {
             unchanged: 0,
             detail: "import applied".to_owned(),
         }),
-        legacy_import_history: vec![crate::config::LegacyImportResult {
+        legacy_import_history: vec![LegacyImportResult {
             recorded_at: "2026-05-05 09:10:00".to_owned(),
             source_path: "/tmp/a.sh".to_owned(),
             outcome: "applied".to_owned(),

@@ -120,3 +120,6 @@ pub fn kill_chat(path: &Path, chat_id: &str) -> Result<()> {
 
     Ok(())
 }
+
+#[cfg(all(test, unix))]
+mod tests;
