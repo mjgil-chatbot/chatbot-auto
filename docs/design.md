@@ -134,3 +134,18 @@ Legacy-import behavior is now covered by tests for:
 - persisting the inline stable-id display preference across reloads
 - formatting target labels and details feedback for preview-focused selections
 - mapping preview row kinds to stable badge/detail metadata
+
+
+## Engine verification and native checks
+
+Continuation decisions preserve the public configuration defaults and require
+explicit next steps from the transcript. Verification is isolated in the engine's
+verification module. Import previews, persistence and command integration have
+separate regression suites. Linux subprocess tests verify startup diagnostics
+with temporary configuration and no display.
+
+Run the locked release checks through the repository's configured lightweight
+MCP builder. The coverage script requires cargo-llvm-cov 0.9.1 and the LLVM tools
+for the pinned Rust version. It checks source hashes and requires 91% production
+line coverage. Keep the native coverage report, LCOV export and negative-gate
+receipts with the reviewed candidate.

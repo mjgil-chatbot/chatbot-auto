@@ -138,10 +138,10 @@ fn completion_contract_and_minimal_prompt_shapes() {
         ..TargetConfig::default()
     };
     assert!(build_continue_text("", &t).starts_with("Design document: design"));
-    assert!(build_continue_text("", &TargetConfig::default()).starts_with("Always test"));
     let mut contract = String::new();
     append_completion_contract(&mut contract);
     let once = contract.clone();
+    assert_eq!(build_continue_text("", &TargetConfig::default()), once);
     append_completion_contract(&mut contract);
     assert_eq!(contract, once);
 }

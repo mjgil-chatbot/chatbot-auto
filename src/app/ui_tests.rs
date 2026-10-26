@@ -140,11 +140,15 @@ fn headless_target_controls_selection_edit_copy_save_reload() {
     assert_eq!(a.config.targets.len(), 1);
     click(&ctx, &mut a, Surface::Details, "Enabled");
     assert!(a.config.targets[0].enabled);
-    click(
-        &ctx,
-        &mut a,
-        Surface::Details,
-        "Continue through git errors",
+    let checked_details = frame(&ctx, &mut a, Surface::Details, vec![]);
+    let mut labels = vec![];
+    for shape in &checked_details.shapes {
+        texts(&shape.shape, &mut labels);
+    }
+    assert!(
+        labels
+            .iter()
+            .all(|(label, _)| label != "Continue through git errors")
     );
     click(&ctx, &mut a, Surface::Details, "Use Default Continue Text");
     assert_eq!(

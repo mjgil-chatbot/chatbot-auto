@@ -9,6 +9,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,7 +38,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build
-        run: cargo check --locked --all-targets
+        run: cargo check --release --locked --all-targets
 
       - name: Test
-        run: cargo test --locked --all-targets
+        run: cargo test --release --locked --all-targets
