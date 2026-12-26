@@ -277,7 +277,21 @@ fn recent_sessions_for_provider(
         return Vec::new();
     };
     let sessions_json_path = data_dir.join("sessions.json");
-    session_store::recent_sessions(&sessions_json_path, 10).unwrap_or_default()
+    match session_store::recent_sessions(&sessions_json_path, 10) {
+        Ok(sessions) => sessions,
+        Err(error) => {
+            // A missing sessions file is normal for an unused provider; a
+            // corrupt one is surfaced in the log instead of silently
+            // pretending there are no sessions.
+            if sessions_json_path.exists() {
+                let _ = config::append_log_line(
+                    &data_dir.join("chatbot-auto.log"),
+                    &format!("failed to load recent sessions: {error:#}"),
+                );
+            }
+            Vec::new()
+        }
+    }
 }
 
 fn apply_session_selection(
